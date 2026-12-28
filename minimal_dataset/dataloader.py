@@ -11,6 +11,7 @@ Design:
 The chunked staging design reduces queue contention at high worker counts.
 """
 
+import atexit
 import math
 import os
 import json
@@ -21,6 +22,7 @@ import sys
 import threading
 import time
 import warnings
+import weakref
 from typing import Optional, Callable
 
 import torch
@@ -33,6 +35,16 @@ from .metrics import MetricsTracker
 # How long to wait for loader threads to stop before abandoning them,
 # e.g. when a worker is stuck in a dataset read.
 SHUTDOWN_TIMEOUT_S = 5.0
+
+_started_loaders = weakref.WeakSet()
+
+
+@atexit.register
+def _shutdown_started_loaders():
+    # Killing threads that are inside native PyTorch code during
+    # interpreter exit can abort the process.
+    for loader in list(_started_loaders):
+        loader._shutdown()
 
 
 class DataLoader:
@@ -528,6 +540,8 @@ class DataLoader:
                 "Cannot start a new iteration: a thread of the "
                 "previous one is still blocked."
             )
+
+        _started_loaders.add(self)
 
         self._generation += 1
         generation = self._generation

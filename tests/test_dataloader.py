@@ -202,6 +202,13 @@ def test_closing_superseded_iterator_keeps_new_one_running():
 @pytest.mark.timeout(120)
 def test_interpreter_exits_after_break():
     script = """
+import atexit
+import threading
+
+# Registered before the library's own hook, so it runs after it.
+atexit.register(lambda: print("alive:", sum(
+    t.name.startswith("dataloader-") for t in threading.enumerate())))
+
 import torch
 from minimal_dataset import DataLoader
 
@@ -233,6 +240,7 @@ print("done")
     )
 
     assert result.returncode == 0, result.stderr
+    assert "alive: 0" in result.stdout
     assert "done" in result.stdout
 
 
