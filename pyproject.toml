@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "minimal-dataset-pytorch"
-version = "0.1.0"
+version = "0.2.0"
 description = "Experimental lightweight data-loading library for PyTorch"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -37,9 +37,16 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
+[project.optional-dependencies]
+test = ["pytest", "pytest-timeout"]
+
 [project.urls]
 Repository = "https://github.com/MrNague/BA-Project---Minimal-Dependency-Dataset-Library-for-PyTorch"
 Issues = "https://github.com/MrNague/BA-Project---Minimal-Dependency-Dataset-Library-for-PyTorch/issues"
 
 [tool.setuptools.packages.find]
 include = ["minimal_dataset*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 30
