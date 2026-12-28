@@ -22,7 +22,8 @@ loader = DataLoader(
     dataset,
     batch_size=args.batch_size,
     num_workers=args.num_workers,
-    metrics_dir=args.metrics_dir
+    metrics_dir=args.metrics_dir,
+    drop_last=True,
 )
 
 batch_count = 0

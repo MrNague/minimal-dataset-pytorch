@@ -9,4 +9,4 @@
 #SBATCH --error=/netscratch/%u/test_pt_pq_%j.err
 
 source ~/venv/torch_env/bin/activate
-python3 -u ~/bachelor-project/tests/test_pytorch_parquet.py
+python3 -u ~/bachelor-project/benchmarks/cluster/check_pytorch_parquet.py
