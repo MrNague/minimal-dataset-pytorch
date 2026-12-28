@@ -4,9 +4,14 @@ import os
 import lmdb
 import pickle
 from PIL import Image
+import sys
+from pathlib import Path
 
-DATA_DIR = "/fscratch/nague/tiny-imagenet/train"
-OUTPUT_DIR = "/fscratch/nague/storage_benchmarks/lmdb"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT
+
+DATA_DIR = f"{DATA_ROOT}/tiny-imagenet/train"
+OUTPUT_DIR = f"{DATA_ROOT}/storage_benchmarks/lmdb"
 MAP_SIZE = 50 * 1024 * 1024 * 1024  # 50 GB max
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)

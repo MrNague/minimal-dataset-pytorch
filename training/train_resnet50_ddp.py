@@ -13,10 +13,15 @@ from torch.utils.data.distributed import DistributedSampler
 import os
 import time
 from datetime import datetime
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from project_paths import IMAGENET_DIR, OUTPUT_ROOT
 
 # Chemins
-DATA_DIR = "/ds-sds/images/imagenet"
-CHECKPOINT_DIR = "/netscratch/nague/resnet50_ddp_checkpoints"
+DATA_DIR = IMAGENET_DIR
+CHECKPOINT_DIR = f"{OUTPUT_ROOT}/resnet50_ddp_checkpoints"
 
 # Paramètres d'entraînement
 BATCH_SIZE = 256

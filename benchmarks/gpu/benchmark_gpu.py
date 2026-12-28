@@ -14,6 +14,11 @@ import csv
 import os
 import statistics
 from datetime import datetime
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import OUTPUT_ROOT
 
 # ============================================================
 # ARGUMENTS
@@ -24,7 +29,7 @@ parser.add_argument("--batch-size", type=int, required=True, help="Batch size")
 parser.add_argument("--optimizer", type=str, default="sgd", choices=["adam", "sgd"], help="Optimizer type")
 parser.add_argument("--num-batches", type=int, default=200, help="Number of batches to benchmark")
 parser.add_argument("--warmup", type=int, default=50, help="Warmup batches (not recorded)")
-parser.add_argument("--output-dir", type=str, default="/netscratch/nague/gpu_benchmarks", help="Output directory for CSV")
+parser.add_argument("--output-dir", type=str, default=f"{OUTPUT_ROOT}/gpu_benchmarks", help="Output directory for CSV")
 args = parser.parse_args()
 
 # ============================================================

@@ -3,8 +3,12 @@
 import sys, io, time, threading
 from PIL import Image
 import pyarrow.parquet as pq
+from pathlib import Path
 
-table = pq.read_table("/fscratch/nague/storage_benchmarks/images.parquet")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT
+
+table = pq.read_table(f"{DATA_ROOT}/storage_benchmarks/images.parquet")
 
 test_images = []
 for i in range(1000):

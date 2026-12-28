@@ -112,6 +112,5 @@ plt.savefig('docs/images/plot_local_vs_remote.png', dpi=150)
 print("Saved: plot_local_vs_remote.png")
 
 # Copy to docs
-#os.system('cp /netscratch/nague/plot_*.png ~/bachelor-project/docs/images/')
 print("Copied to docs/images/")
 print("Done!")

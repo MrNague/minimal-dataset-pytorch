@@ -12,9 +12,11 @@
 echo "Job started: $(date)"
 echo "Node: $(hostname)"
 
-source ~/venv/torch_env/bin/activate
+# Submit from the repository root.
+cd "${SLURM_SUBMIT_DIR:-$PWD}" || exit 1
+source scripts/cluster_env.sh || exit 1
 
 # Lancer avec torchrun (1 processus par GPU)
-torchrun --nproc_per_node=2 --nnodes=1 ~/train_resnet50_ddp.py
+torchrun --nproc_per_node=2 --nnodes=1 training/train_resnet50_ddp.py
 
 echo "Job ended: $(date)"

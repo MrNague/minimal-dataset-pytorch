@@ -2,12 +2,15 @@
 """Deep instrumentation benchmark for MP DataLoader."""
 import sys, os, time, argparse
 
-sys.path.insert(0, '/home/nague/bachelor-project')
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT, OUTPUT_ROOT
 from minimal_dataset import ParquetDataset
 from dataloader_mp import DataLoaderMP
 
 def parquet_factory():
-    return ParquetDataset("/fscratch/nague/storage_benchmarks/images.parquet", max_samples=10000)
+    return ParquetDataset(f"{DATA_ROOT}/storage_benchmarks/images.parquet", max_samples=10000)
 
 def main():
     parser = argparse.ArgumentParser()
@@ -20,7 +23,7 @@ def main():
 
     loader = DataLoaderMP(parquet_factory, total, batch_size=256,
                           num_workers=args.num_workers,
-                          metrics_dir="/netscratch/nague/deep_mp_metrics")
+                          metrics_dir=f"{OUTPUT_ROOT}/deep_mp_metrics")
 
     batch_count = 0
     start = time.time()

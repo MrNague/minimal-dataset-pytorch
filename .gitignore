@@ -30,3 +30,7 @@ checkpoint_*.pth
 build/
 dist/
 *.egg-info/
+
+# Default script data and output folders
+/data/
+/outputs/

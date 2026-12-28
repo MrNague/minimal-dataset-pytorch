@@ -7,5 +7,7 @@
 #SBATCH --output=/netscratch/%u/parquet_%j.out
 #SBATCH --error=/netscratch/%u/parquet_%j.err
 
-source ~/venv/torch_env/bin/activate
-python3 ~/bachelor-project/benchmark_parquet.py
+# Submit from the repository root.
+cd "${SLURM_SUBMIT_DIR:-$PWD}" || exit 1
+source scripts/cluster_env.sh || exit 1
+python3 benchmarks/storage/benchmark_parquet.py
