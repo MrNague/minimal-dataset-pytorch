@@ -14,7 +14,8 @@ loader = DataLoader(
     dataset,
     batch_size=256,
     num_workers=args.num_workers,
-    metrics_dir="/netscratch/nague/stage_metrics"
+    metrics_dir="/netscratch/nague/stage_metrics",
+    drop_last=True,
 )
 
 batch_count = 0

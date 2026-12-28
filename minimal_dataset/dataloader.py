@@ -11,13 +11,18 @@ Design:
 The chunked staging design reduces queue contention at high worker counts.
 """
 
+import atexit
 import math
 import os
 import json
 import queue
+import re
 import statistics
+import sys
 import threading
 import time
+import warnings
+import weakref
 from typing import Optional, Callable
 
 import torch
@@ -25,6 +30,21 @@ import torch
 from .sampler import LockFreeSampler
 from .monitored_queue import MonitoredQueue
 from .metrics import MetricsTracker
+
+
+# How long to wait for loader threads to stop before abandoning them,
+# e.g. when a worker is stuck in a dataset read.
+SHUTDOWN_TIMEOUT_S = 5.0
+
+_started_loaders = weakref.WeakSet()
+
+
+@atexit.register
+def _shutdown_started_loaders():
+    # Killing threads that are inside native PyTorch code during
+    # interpreter exit can abort the process.
+    for loader in list(_started_loaders):
+        loader._shutdown()
 
 
 class DataLoader:
@@ -40,6 +60,7 @@ class DataLoader:
         collate_fn: Optional[Callable] = None,
         metrics_dir: Optional[str] = None,
         staging_chunk_size: int = 32,
+        drop_last: bool = False,
     ):
 
         if batch_size <= 0:
@@ -65,6 +86,7 @@ class DataLoader:
         self.batch_size = batch_size
         self.num_workers = num_workers
         self.num_orchestrators = 1
+        self.drop_last = drop_last
 
         self.metrics_dir = metrics_dir
 
@@ -103,6 +125,10 @@ class DataLoader:
             shuffle=True,
         )
 
+        # Partitions of the running epoch, so that calling set_epoch()
+        # mid-epoch only affects the next one.
+        self._partitions = self.sampler.worker_partitions
+
         self._stop_event = threading.Event()
 
         self._threads = []
@@ -117,6 +143,26 @@ class DataLoader:
         self._stage_lock = threading.Lock()
 
         self._stage_times = self._new_stage_times()
+
+        # First exception raised by a loader thread.
+        self._error = None
+        self._error_lock = threading.Lock()
+
+        # Identifies the iteration that currently owns the threads.
+        self._generation = 0
+        self._has_iterated = False
+        self._epoch_set = False
+        self._epoch_complete = False
+
+
+    def __len__(self):
+
+        num_samples = self.sampler.num_samples
+
+        if self.drop_last:
+            return num_samples // self.batch_size
+
+        return math.ceil(num_samples / self.batch_size)
 
 
     # ============================================================
@@ -144,121 +190,130 @@ class DataLoader:
         worker_id: int
     ):
 
-        indices = self.sampler.get_partition(
-            worker_id
-        )
+        try:
 
-        worker_metrics = (
-            self._tracker.get_worker(
+            indices = self._partitions[
                 worker_id
+            ]
+
+            worker_metrics = (
+                self._tracker.get_worker(
+                    worker_id
+                )
             )
-        )
 
-        chunk = []
-
-        # Keep metrics local to this worker.
-        #
-        # This avoids acquiring _stage_lock for every sample.
-        local_sample_times = []
-        local_staging_sample_times = []
-        local_staging_chunk_times = []
-
-
-        def flush_chunk():
-
-            nonlocal chunk
-
-            if not chunk:
-                return
-
-            payload = chunk
-
-            # Important:
-            # create a NEW list for subsequent samples instead
-            # of clearing payload after it has entered the queue.
             chunk = []
 
-            start_put = time.perf_counter()
-
-            self.staging_queue.put(
-                payload
-            )
-
-            put_time = (
-                time.perf_counter()
-                - start_put
-            )
-
-            local_staging_chunk_times.append(
-                put_time
-            )
-
-            # Amortized queue wait per sample.
-            local_staging_sample_times.extend(
-                [put_time / len(payload)]
-                * len(payload)
-            )
+            # Keep metrics local to this worker.
+            #
+            # This avoids acquiring _stage_lock for every sample.
+            local_sample_times = []
+            local_staging_sample_times = []
+            local_staging_chunk_times = []
 
 
-        for idx in indices:
+            def flush_chunk():
 
-            if self._stop_event.is_set():
-                break
+                nonlocal chunk
 
-            worker_metrics.start_sample()
+                if not chunk:
+                    return
 
-            sample_start = time.perf_counter()
+                payload = chunk
 
-            sample = self.dataset[idx]
+                # Important:
+                # create a NEW list for subsequent samples instead
+                # of clearing payload after it has entered the queue.
+                chunk = []
 
-            sample_time = (
-                time.perf_counter()
-                - sample_start
-            )
+                start_put = time.perf_counter()
 
-            worker_metrics.end_sample()
+                self.staging_queue.put(
+                    payload
+                )
 
-            local_sample_times.append(
-                sample_time
-            )
+                put_time = (
+                    time.perf_counter()
+                    - start_put
+                )
 
-            chunk.append(sample)
+                local_staging_chunk_times.append(
+                    put_time
+                )
 
-            if (
-                len(chunk)
-                >= self.staging_chunk_size
-            ):
-                flush_chunk()
-
-
-        # Last incomplete chunk
-        flush_chunk()
-
-
-        # Merge local metrics only once per worker.
-        with self._stage_lock:
-
-            self._stage_times[
-                "total_sample"
-            ].extend(
-                local_sample_times
-            )
-
-            self._stage_times[
-                "staging_put"
-            ].extend(
-                local_staging_sample_times
-            )
-
-            self._stage_times[
-                "staging_put_chunk"
-            ].extend(
-                local_staging_chunk_times
-            )
+                # Amortized queue wait per sample.
+                local_staging_sample_times.extend(
+                    [put_time / len(payload)]
+                    * len(payload)
+                )
 
 
-        with self._workers_done_lock:
-            self._workers_done += 1
+            for idx in indices:
+
+                if self._stop_event.is_set():
+                    break
+
+                worker_metrics.start_sample()
+
+                sample_start = time.perf_counter()
+
+                sample = self.dataset[idx]
+
+                sample_time = (
+                    time.perf_counter()
+                    - sample_start
+                )
+
+                worker_metrics.end_sample()
+
+                local_sample_times.append(
+                    sample_time
+                )
+
+                chunk.append(sample)
+
+                if (
+                    len(chunk)
+                    >= self.staging_chunk_size
+                ):
+                    flush_chunk()
+
+
+            # Last incomplete chunk
+            flush_chunk()
+
+
+            # Merge local metrics only once per worker.
+            with self._stage_lock:
+
+                self._stage_times[
+                    "total_sample"
+                ].extend(
+                    local_sample_times
+                )
+
+                self._stage_times[
+                    "staging_put"
+                ].extend(
+                    local_staging_sample_times
+                )
+
+                self._stage_times[
+                    "staging_put_chunk"
+                ].extend(
+                    local_staging_chunk_times
+                )
+
+        except BaseException as error:
+
+            # Store before counting this worker as done, so the epoch
+            # cannot look complete while the error is still unrecorded.
+            self._fail(error)
+
+        finally:
+
+            with self._workers_done_lock:
+                self._workers_done += 1
 
 
     # ============================================================
@@ -299,6 +354,7 @@ class DataLoader:
             while (
                 len(buffer)
                 >= self.batch_size
+                and not self._stop_event.is_set()
             ):
 
                 batch_samples = buffer[
@@ -309,112 +365,104 @@ class DataLoader:
                     :self.batch_size
                 ]
 
-
-                collate_start = (
-                    time.perf_counter()
-                )
-
-                batch = self.collate_fn(
+                self._emit_batch(
                     batch_samples
                 )
 
-                collate_time = (
-                    time.perf_counter()
-                    - collate_start
-                )
 
-
-                batch_put_start = (
-                    time.perf_counter()
-                )
-
-                self.batch_queue.put(
-                    batch
-                )
-
-                batch_put_time = (
-                    time.perf_counter()
-                    - batch_put_start
-                )
-
-
-                self._tracker.record_batch()
-
-
-                with self._stage_lock:
-
-                    self._stage_times[
-                        "collate"
-                    ].append(
-                        collate_time
-                    )
-
-                    self._stage_times[
-                        "batch_put"
-                    ].append(
-                        batch_put_time
-                    )
-
-
-        # Preserve the behavior of the previous implementation:
-        # incomplete final batches are dropped.
-        while (
-            len(buffer)
-            >= self.batch_size
+        # Incomplete final batch. Skipped when stopping early.
+        if (
+            buffer
+            and not self.drop_last
+            and not self._stop_event.is_set()
         ):
-
-            batch_samples = buffer[
-                :self.batch_size
-            ]
-
-            del buffer[
-                :self.batch_size
-            ]
-
-            collate_start = (
-                time.perf_counter()
-            )
-
-            batch = self.collate_fn(
-                batch_samples
-            )
-
-            collate_time = (
-                time.perf_counter()
-                - collate_start
+            self._emit_batch(
+                buffer
             )
 
 
-            batch_put_start = (
-                time.perf_counter()
+    def _emit_batch(
+        self,
+        batch_samples
+    ):
+
+        collate_start = (
+            time.perf_counter()
+        )
+
+        batch = self.collate_fn(
+            batch_samples
+        )
+
+        collate_time = (
+            time.perf_counter()
+            - collate_start
+        )
+
+
+        batch_put_start = (
+            time.perf_counter()
+        )
+
+        self.batch_queue.put(
+            batch
+        )
+
+        batch_put_time = (
+            time.perf_counter()
+            - batch_put_start
+        )
+
+
+        self._tracker.record_batch()
+
+
+        with self._stage_lock:
+
+            self._stage_times[
+                "collate"
+            ].append(
+                collate_time
             )
 
-            self.batch_queue.put(
-                batch
-            )
-
-            batch_put_time = (
-                time.perf_counter()
-                - batch_put_start
+            self._stage_times[
+                "batch_put"
+            ].append(
+                batch_put_time
             )
 
 
-            self._tracker.record_batch()
+    # ============================================================
+    # Error propagation
+    # ============================================================
+
+    def _fail(self, error):
+
+        with self._error_lock:
+
+            if self._error is None:
+                self._error = error
+
+        self._stop_event.set()
 
 
-            with self._stage_lock:
+    def _run_thread(self, target, *args):
 
-                self._stage_times[
-                    "collate"
-                ].append(
-                    collate_time
-                )
+        # Also covers subclasses that override the thread bodies.
+        try:
+            target(*args)
 
-                self._stage_times[
-                    "batch_put"
-                ].append(
-                    batch_put_time
-                )
+        except BaseException as error:
+            self._fail(error)
+
+
+    def _raise_if_failed(self):
+
+        if self._error is not None:
+
+            error, self._error = self._error, None
+
+            raise error
 
 
     # ============================================================
@@ -447,15 +495,22 @@ class DataLoader:
             str
         ):
 
-            labels = torch.tensor([
-                int(
-                    label.replace(
-                        "n",
-                        ""
-                    )
-                )
+            # WordNet IDs ("n01440764") and digit strings become
+            # integers; other strings are returned unchanged.
+            if all(
+                re.fullmatch(r"n?\d+", label)
                 for label in labels
-            ])
+            ):
+
+                labels = torch.tensor([
+                    int(
+                        label.replace(
+                            "n",
+                            ""
+                        )
+                    )
+                    for label in labels
+                ])
 
         else:
 
@@ -472,7 +527,37 @@ class DataLoader:
 
     def __iter__(self):
 
+        # Only one iteration may own the threads and queues.
+        self._shutdown()
+
+        # An abandoned thread shares our queues: restarting now
+        # could leak its samples into the new epoch.
+        if any(
+            thread.is_alive()
+            for thread in self._threads
+        ):
+            raise RuntimeError(
+                "Cannot start a new iteration: a thread of the "
+                "previous one is still blocked."
+            )
+
+        _started_loaders.add(self)
+
+        self._generation += 1
+        generation = self._generation
+
+        if self._has_iterated and not self._epoch_set:
+            self.sampler.reshuffle()
+
+        self._partitions = self.sampler.worker_partitions
+
+        self._has_iterated = True
+        self._epoch_set = False
+        self._epoch_complete = False
+
         self._stop_event.clear()
+
+        self._error = None
 
         self._threads = []
 
@@ -486,80 +571,151 @@ class DataLoader:
             self._new_stage_times()
         )
 
+        try:
 
-        # Worker threads
-        for worker_id in range(
-            self.num_workers
-        ):
+            # Worker threads
+            for worker_id in range(
+                self.num_workers
+            ):
 
-            thread = threading.Thread(
-                target=self._worker,
-                args=(worker_id,),
-                name=f"dataloader-worker-{worker_id}",
+                self._start_thread(
+                    f"dataloader-worker-{worker_id}",
+                    self._worker,
+                    worker_id,
+                )
+
+
+            # Exactly one orchestrator.
+            orchestrator = self._start_thread(
+                "dataloader-orchestrator",
+                self._orchestrator,
             )
 
-            thread.start()
 
-            self._threads.append(
-                thread
-            )
+            while True:
+
+                self._raise_if_failed()
+
+                # Read before get(): if it was already dead,
+                # an empty queue cannot receive anything more.
+                producing = orchestrator.is_alive()
+
+                try:
+
+                    batch = self.batch_queue.get(
+                        timeout=0.1
+                    )
+
+                except queue.Empty:
+
+                    self._raise_if_failed()
+
+                    if producing:
+                        continue
+
+                    if self._stop_event.is_set():
+                        raise RuntimeError(
+                            "DataLoader iteration was stopped "
+                            "before the epoch finished."
+                        )
+
+                    break
+
+                self._raise_if_failed()
+
+                yield batch
+
+                if generation != self._generation:
+                    raise RuntimeError(
+                        "This DataLoader iterator is no longer valid: "
+                        "a new iteration was started on the same loader."
+                    )
 
 
-        # Exactly one orchestrator.
-        orchestrator = threading.Thread(
-            target=self._orchestrator,
-            name="dataloader-orchestrator",
-        )
-
-        orchestrator.start()
-
-        self._threads.append(
-            orchestrator
-        )
-
-        return self
-
-
-    def __next__(self):
-
-        all_done = all(
-            not thread.is_alive()
-            for thread in self._threads
-        )
-
-        if (
-            self.batch_queue.empty()
-            and all_done
-        ):
+            self._epoch_complete = True
 
             self._cleanup()
 
-            raise StopIteration
+        finally:
+
+            # A superseded iterator must not stop the newer one.
+            if generation == self._generation:
+                self._shutdown()
 
 
-        try:
+    def _start_thread(self, name, target, *args):
 
-            return self.batch_queue.get(
-                timeout=1.0
-            )
+        thread = threading.Thread(
+            target=self._run_thread,
+            args=(target, *args),
+            name=name,
+            daemon=True,
+        )
 
-        except queue.Empty:
+        thread.start()
 
-            all_done = all(
-                not thread.is_alive()
+        self._threads.append(
+            thread
+        )
+
+        return thread
+
+
+    def _shutdown(self):
+
+        self._stop_event.set()
+
+        # Daemon threads are frozen during interpreter exit
+        # and can no longer be joined.
+        if sys.is_finalizing():
+            return
+
+        # Garbage collection can close an iterator from inside one
+        # of its own threads, which cannot join itself.
+        if threading.current_thread() in self._threads:
+            return
+
+        deadline = time.monotonic() + SHUTDOWN_TIMEOUT_S
+
+        while True:
+
+            alive = [
+                thread
                 for thread in self._threads
-            )
+                if thread.is_alive()
+            ]
 
-            if (
-                self.batch_queue.empty()
-                and all_done
+            # Unblocks pending put()s. Uses the raw queues so
+            # that queue statistics are not affected.
+            for monitored in (
+                self.staging_queue,
+                self.batch_queue,
             ):
 
-                self._cleanup()
+                try:
+                    while True:
+                        monitored._queue.get_nowait()
 
-                raise StopIteration
+                except queue.Empty:
+                    pass
 
-            return self.batch_queue.get()
+            if not alive:
+                break
+
+            if time.monotonic() >= deadline:
+
+                warnings.warn(
+                    f"{len(alive)} DataLoader thread(s) did not stop "
+                    f"within {SHUTDOWN_TIMEOUT_S} s and were abandoned.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+
+                break
+
+            alive[0].join(
+                timeout=0.01
+            )
 
 
     # ============================================================
@@ -568,16 +724,7 @@ class DataLoader:
 
     def _cleanup(self):
 
-        self._stop_event.set()
-
-
-        for thread in self._threads:
-
-            if thread.is_alive():
-
-                thread.join(
-                    timeout=2.0
-                )
+        self._shutdown()
 
 
         summary = self._tracker.summary(
@@ -649,7 +796,8 @@ class DataLoader:
         ] = self.staging_queue.maxsize
 
 
-        if self.metrics_dir:
+        # No file for an epoch ended by break or by an error.
+        if self.metrics_dir and self._epoch_complete:
 
             os.makedirs(
                 self.metrics_dir,
@@ -693,6 +841,8 @@ class DataLoader:
         self.sampler.reshuffle(
             seed
         )
+
+        self._epoch_set = True
 
         self.staging_queue.reset()
 

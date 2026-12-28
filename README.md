@@ -64,6 +64,13 @@ for images, labels in loader:
     pass
 ```
 
+### Loader behaviour (0.2.0)
+
+- `drop_last` defaults to `False`: the final incomplete batch is returned.
+- An exception raised by the dataset or `collate_fn` is re-raised in the training loop.
+- Each new iteration reshuffles automatically. `set_epoch(seed)` fixes the order of the next one.
+- String labels such as `"n01440764"` or `"3"` become an integer tensor; other strings are returned as a list. This is decided per batch, so do not mix both kinds in one dataset.
+
 ### Main dependencies
 
 - `torch`
@@ -76,6 +83,8 @@ for images, labels in loader:
 ## Benchmark results
 
 The custom loader was compared with `torch.utils.data.DataLoader` using the same benchmark workload.
+
+These numbers were measured on 0.1.0, before the reliability changes described under "Loader behaviour".
 
 **Configuration:** 9,984 samples · batch size 256 · 1–32 workers · 3 repetitions per configuration.
 
@@ -123,9 +132,9 @@ The concurrent loader itself can operate on arbitrary dataset samples and suppor
 
 ```text
 minimal_dataset/   Core library distributed through PyPI
-benchmarks/        GPU and storage-format benchmarks
+benchmarks/        GPU, storage-format and cluster check scripts
 experiments/       Profiling, scaling and optimization experiments
-tests/             Functional tests
+tests/             Automated pytest suite
 training/          ResNet-50 training scripts
 docs/              Architecture documentation and benchmark figures
 ```
