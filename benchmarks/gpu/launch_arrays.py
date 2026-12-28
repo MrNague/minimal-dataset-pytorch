@@ -2,6 +2,11 @@
 """Submit missing benchmarks as SLURM job arrays (one array per GPU partition)."""
 import subprocess
 import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import OUTPUT_ROOT, REPO_ROOT
 
 GPU_CONFIGS = {
     "A100-40GB": [32, 64, 128, 256, 384, 512, 768, 1024, 1280],
@@ -27,7 +32,9 @@ MODELS = [
 
 OPTIMIZERS = ["adam", "sgd"]
 NUM_BATCHES = 200
-OUTPUT_DIR = "/netscratch/nague/gpu_benchmarks"
+OUTPUT_DIR = f"{OUTPUT_ROOT}/gpu_benchmarks"
+
+os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 for partition, batch_sizes in GPU_CONFIGS.items():
     # Build task list for this GPU
@@ -65,8 +72,9 @@ MODEL=$(echo $TASK | cut -d' ' -f1)
 BS=$(echo $TASK | cut -d' ' -f2)
 OPT=$(echo $TASK | cut -d' ' -f3)
 
-source ~/venv/torch_env/bin/activate
-python3 ~/bachelor-project/benchmark_gpu.py --model $MODEL --batch-size $BS --optimizer $OPT --num-batches {NUM_BATCHES}
+cd "{REPO_ROOT}" || exit 1
+source scripts/cluster_env.sh || exit 1
+python3 benchmarks/gpu/benchmark_gpu.py --model $MODEL --batch-size $BS --optimizer $OPT --num-batches {NUM_BATCHES}
 """
     
     script_path = f"/tmp/array_{partition}.sbatch"

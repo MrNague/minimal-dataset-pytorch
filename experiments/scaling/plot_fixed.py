@@ -4,6 +4,13 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import OUTPUT_ROOT
+
+Path(OUTPUT_ROOT).mkdir(parents=True, exist_ok=True)
 
 workers = [1, 2, 4, 8, 16, 32]
 ours = {
@@ -29,7 +36,7 @@ ax.legend(fontsize=11)
 ax.grid(True, alpha=0.3)
 ax.set_xticks(workers)
 plt.tight_layout()
-plt.savefig('/netscratch/nague/plot_throughput_linear.png', dpi=150)
+plt.savefig(f'{OUTPUT_ROOT}/plot_throughput_linear.png', dpi=150)
 print("Saved: plot_throughput_linear.png")
 
 # Plot 2: Speedup ratio vs ideal
@@ -47,7 +54,7 @@ ax.legend(fontsize=11)
 ax.grid(True, alpha=0.3)
 ax.set_xticks(workers)
 plt.tight_layout()
-plt.savefig('/netscratch/nague/plot_speedup_linear.png', dpi=150)
+plt.savefig(f'{OUTPUT_ROOT}/plot_speedup_linear.png', dpi=150)
 print("Saved: plot_speedup_linear.png")
 
 # Plot 3: Local vs Remote (same workers: 8)
@@ -71,9 +78,7 @@ ax.set_xticklabels(categories, fontsize=11)
 ax.legend(fontsize=11)
 ax.grid(True, alpha=0.3, axis='y')
 plt.tight_layout()
-plt.savefig('/netscratch/nague/plot_local_vs_remote.png', dpi=150)
+plt.savefig(f'{OUTPUT_ROOT}/plot_local_vs_remote.png', dpi=150)
 print("Saved: plot_local_vs_remote.png")
 
-import os
-os.system('cp /netscratch/nague/plot_*.png ~/bachelor-project/docs/images/')
-print("Copied to docs/images/")
+print(f"Figures are in {OUTPUT_ROOT}")

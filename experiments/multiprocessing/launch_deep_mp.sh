@@ -8,10 +8,12 @@
 #SBATCH --output=/netscratch/%u/deep_mp_%j.out
 #SBATCH --error=/netscratch/%u/deep_mp_%j.err
 
-source ~/venv/torch_env/bin/activate
+# Submit from the repository root.
+cd "${SLURM_SUBMIT_DIR:-$PWD}" || exit 1
+source scripts/cluster_env.sh || exit 1
 
 for nw in 1 2 4 8 16; do
-    python3 -u ~/bachelor-project/experiments/multiprocessing/benchmark_deep_mp.py --num-workers ${nw}
+    python3 -u experiments/multiprocessing/benchmark_deep_mp.py --num-workers ${nw}
 done
 
 echo "DONE"

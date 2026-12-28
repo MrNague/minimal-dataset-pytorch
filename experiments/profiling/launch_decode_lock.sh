@@ -8,5 +8,7 @@
 #SBATCH --output=/netscratch/%u/decode_lock_%j.out
 #SBATCH --error=/netscratch/%u/decode_lock_%j.err
 
-source ~/venv/torch_env/bin/activate
-python3 -u ~/bachelor-project/experiments/profiling/test_decode_lock.py
+# Submit from the repository root.
+cd "${SLURM_SUBMIT_DIR:-$PWD}" || exit 1
+source scripts/cluster_env.sh || exit 1
+python3 -u experiments/profiling/test_decode_lock.py

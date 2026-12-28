@@ -8,9 +8,14 @@ import os
 import csv
 import json
 from collections import defaultdict
+import sys
+from pathlib import Path
 
-SUMMARY_DIR = "/netscratch/nague/gpu_benchmarks"
-OUTPUT_FILE = "/home/nague/bachelor-project/gpu_delays.json"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import OUTPUT_ROOT, REPO_ROOT
+
+SUMMARY_DIR = f"{OUTPUT_ROOT}/gpu_benchmarks"
+OUTPUT_FILE = f"{REPO_ROOT}/benchmarks/gpu/gpu_delays.json"
 
 # Map real GPU names (from torch.cuda) to clean partition names (what user types)
 GPU_NAME_MAP = {
@@ -94,6 +99,9 @@ for gpu, models in sorted(gpu_data.items()):
     }
 
 # Save
+if not config:
+    sys.exit(f"No benchmark summaries in {SUMMARY_DIR}; {OUTPUT_FILE} left unchanged.")
+
 os.makedirs(os.path.dirname(OUTPUT_FILE), exist_ok=True)
 with open(OUTPUT_FILE, 'w') as f:
     json.dump(config, f, indent=2)

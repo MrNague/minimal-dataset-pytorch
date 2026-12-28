@@ -11,9 +11,14 @@ import torchvision.models as models
 import os
 import time
 from datetime import datetime
+import sys
+from pathlib import Path
 
-DATA_DIR = "/ds-sds/images/imagenet"    #Already downloaded
-CHECKPOINT_DIR = "/netscratch/nague/resnet50_checkpoints"      #Saving models
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from project_paths import IMAGENET_DIR, OUTPUT_ROOT
+
+DATA_DIR = IMAGENET_DIR    #Already downloaded
+CHECKPOINT_DIR = f"{OUTPUT_ROOT}/resnet50_checkpoints"      #Saving models
 
 
 

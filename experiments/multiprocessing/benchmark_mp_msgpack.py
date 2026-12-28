@@ -2,11 +2,14 @@
 """Benchmark multiprocessing DataLoader with MessagePack dataset."""
 import sys, os, time, argparse
 
-sys.path.insert(0, '/home/nague/bachelor-project')
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT, REPO_ROOT
 
 # Import only the classes we need from benchmark_msgpack
 # The file imports file_io which is in the same directory
-sys.path.insert(0, '/home/nague/bachelor-project/benchmarks/storage')
+sys.path.insert(0, f"{REPO_ROOT}/benchmarks/storage")
 
 import msgpack
 import numpy as np
@@ -72,7 +75,7 @@ from dataloader_mp import DataLoaderMP
 
 
 def msgpack_factory():
-    return ImageDataset("/fscratch/nague/storage_benchmarks/msgpack")
+    return ImageDataset(f"{DATA_ROOT}/storage_benchmarks/msgpack")
 
 
 def main():

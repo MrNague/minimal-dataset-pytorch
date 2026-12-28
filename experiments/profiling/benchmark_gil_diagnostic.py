@@ -11,7 +11,10 @@ import resource
 
 import torch
 
-sys.path.insert(0, "/home/nague/bachelor-project")
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT, OUTPUT_ROOT
 
 from minimal_dataset import DataLoader, ParquetDataset
 
@@ -231,7 +234,7 @@ def main():
 
     parser.add_argument(
         "--parquet",
-        default="/fscratch/nague/storage_benchmarks/images.parquet",
+        default=f"{DATA_ROOT}/storage_benchmarks/images.parquet",
     )
 
     parser.add_argument(
@@ -243,7 +246,7 @@ def main():
 
     parser.add_argument(
         "--output",
-        default="/netscratch/nague/gil_diagnostic.csv",
+        default=f"{OUTPUT_ROOT}/gil_diagnostic.csv",
     )
 
     args = parser.parse_args()

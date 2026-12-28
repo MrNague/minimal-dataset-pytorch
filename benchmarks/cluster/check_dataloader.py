@@ -2,10 +2,13 @@
 """Benchmark minimal_dataset DataLoader with different worker counts."""
 import sys
 import time
-sys.path.insert(0, '/home/nague/bachelor-project')
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT
 from minimal_dataset import BaseDataset, DataLoader
 
-DATA_DIR = "/fscratch/nague/tiny-imagenet/train"
+DATA_DIR = f"{DATA_ROOT}/tiny-imagenet/train"
 NUM_SAMPLES = 1000  # Assez pour voir une différence entre workers
 BATCH_SIZE = 32
 

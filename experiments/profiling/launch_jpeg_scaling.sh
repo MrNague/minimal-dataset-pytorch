@@ -9,8 +9,8 @@
 #SBATCH --output=/netscratch/%u/jpeg_scaling_%j.out
 #SBATCH --error=/netscratch/%u/jpeg_scaling_%j.err
 
-source ~/venv/torch_env/bin/activate
-
-cd ~/bachelor-project
+# Submit from the repository root.
+cd "${SLURM_SUBMIT_DIR:-$PWD}" || exit 1
+source scripts/cluster_env.sh || exit 1
 
 python3 -u experiments/profiling/benchmark_jpeg_scaling.py

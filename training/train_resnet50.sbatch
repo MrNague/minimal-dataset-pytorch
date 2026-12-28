@@ -11,7 +11,9 @@
 echo "Job started on $(date)"
 echo "Node: $(hostname)"
 
-source ~/venv/torch_env/bin/activate
-python3 ~/train_resnet50.py
+# Submit from the repository root.
+cd "${SLURM_SUBMIT_DIR:-$PWD}" || exit 1
+source scripts/cluster_env.sh || exit 1
+python3 training/train_resnet50.py
 
-echo "Job ended on $(data)"
+echo "Job ended on $(date)"

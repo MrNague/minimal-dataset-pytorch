@@ -1,4 +1,11 @@
 import matplotlib.pyplot as plt
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import OUTPUT_ROOT
+
+Path(OUTPUT_ROOT).mkdir(parents=True, exist_ok=True)
 
 workers = [1, 2, 4, 8, 16, 32]
 
@@ -74,10 +81,10 @@ plt.legend()
 plt.tight_layout()
 
 plt.savefig(
-    "/netscratch/nague/final_scaling.png",
+    f"{OUTPUT_ROOT}/final_scaling.png",
     dpi=300,
 )
 
 print(
-    "Saved: /netscratch/nague/final_scaling.png"
+    f"Saved: {OUTPUT_ROOT}/final_scaling.png"
 )

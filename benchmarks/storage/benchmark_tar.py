@@ -7,9 +7,14 @@ import random
 import tarfile
 from PIL import Image
 from torch.utils.data import Dataset
+import sys
+from pathlib import Path
 
-DATA_DIR = "/fscratch/nague/tiny-imagenet/train"
-TAR_PATH = "/fscratch/nague/storage_benchmarks/images.tar"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT
+
+DATA_DIR = f"{DATA_ROOT}/tiny-imagenet/train"
+TAR_PATH = f"{DATA_ROOT}/storage_benchmarks/images.tar"
 
 # ============================================================
 # WRITE

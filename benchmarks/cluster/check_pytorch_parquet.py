@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Test PyTorch DataLoader with our ParquetDataset."""
 import sys, time
-sys.path.insert(0, '/home/nague/bachelor-project')
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT
 from minimal_dataset import ParquetDataset
 from torch.utils.data import DataLoader as TorchDataLoader
 import torch
@@ -15,7 +18,7 @@ def collate_fn(samples):
         labels = torch.tensor(labels)
     return images, labels
 
-dataset = ParquetDataset("/fscratch/nague/storage_benchmarks/images.parquet", max_samples=10000)
+dataset = ParquetDataset(f"{DATA_ROOT}/storage_benchmarks/images.parquet", max_samples=10000)
 print(f"Dataset: {len(dataset)} samples", flush=True)
 
 for nw in [1, 2, 4, 8, 16, 32]:
