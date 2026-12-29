@@ -1,5 +1,19 @@
 # Project Documentation
 
+## Loader pipeline
+
+```mermaid
+flowchart LR
+    S[LockFreeSampler] --> W[Worker Threads]
+    D[ParquetDataset] --> W
+    W --> Q[Chunked Staging Queue]
+    Q --> O[Batch Orchestrator]
+    O --> B[Batch Queue]
+    B --> T[PyTorch Training Loop]
+```
+
+## Figures
+
 This directory contains architecture diagrams and benchmark figures produced during the development of the Minimal Dependency Dataset Library for PyTorch.
 
 ## Architecture
@@ -50,4 +64,3 @@ Per-stage profiling figures are stored in:
 
 - `plot_stages.png`
 - `plot_stages_combined.png`
-
