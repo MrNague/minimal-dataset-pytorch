@@ -5,16 +5,19 @@ import os
 import time
 import argparse
 
-sys.path.insert(0, '/home/nague/bachelor-project')
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT, OUTPUT_ROOT
 from minimal_dataset import ParquetDataset, DataLoader
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--batch-size", type=int, required=True)
 parser.add_argument("--num-workers", type=int, required=True)
 parser.add_argument("--parquet-path", type=str,
-                    default="/fscratch/nague/storage_benchmarks/images.parquet")
+                    default=f"{DATA_ROOT}/storage_benchmarks/images.parquet")
 parser.add_argument("--metrics-dir", type=str,
-                    default="/netscratch/nague/dataloader_benchmarks")
+                    default=f"{OUTPUT_ROOT}/dataloader_benchmarks")
 args = parser.parse_args()
 
 dataset = ParquetDataset(args.parquet_path)

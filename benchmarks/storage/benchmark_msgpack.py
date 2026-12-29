@@ -6,7 +6,10 @@ import time
 import random
 
 # Add project dir to path for imports
-sys.path.insert(0, os.path.expanduser("~/bachelor-project"))
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT
 
 from benchmarks.storage.file_io import BinaryReader, BinaryWriter
 # Import the tutor's classes from dataset_tutor.py (we'll save it separately)
@@ -108,8 +111,8 @@ class ImageDataset(Dataset):
 # ============================================================
 # WRITE
 # ============================================================
-DATA_DIR = "/fscratch/nague/tiny-imagenet/train"
-OUTPUT_DIR = "/fscratch/nague/storage_benchmarks/msgpack"
+DATA_DIR = f"{DATA_ROOT}/tiny-imagenet/train"
+OUTPUT_DIR = f"{DATA_ROOT}/storage_benchmarks/msgpack"
 SHARD_SIZE = 10000  # samples per shard
 
 print("Writing MessagePack shards...")

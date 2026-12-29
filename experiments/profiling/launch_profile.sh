@@ -8,5 +8,7 @@
 #SBATCH --output=/netscratch/%u/profile_%j.out
 #SBATCH --error=/netscratch/%u/profile_%j.err
 
-source ~/venv/torch_env/bin/activate
-python3 -u ~/bachelor-project/experiments/profiling/profile_dataloader.py
+# Submit from the repository root.
+cd "${SLURM_SUBMIT_DIR:-$PWD}" || exit 1
+source scripts/cluster_env.sh || exit 1
+python3 -u experiments/profiling/profile_dataloader.py

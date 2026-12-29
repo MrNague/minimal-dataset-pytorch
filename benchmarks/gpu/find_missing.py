@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Find which GPU/model/batch_size/optimizer combos are missing. """
 import os
+import sys
+from pathlib import Path
 
-SUMMARY_DIR = "/netscratch/nague/gpu_benchmarks"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import OUTPUT_ROOT
+
+SUMMARY_DIR = f"{OUTPUT_ROOT}/gpu_benchmarks"
 
 GPU_CONFIGS = {
     "A100-40GB": [32, 64, 128, 256, 384, 512, 768, 1024, 1280],

@@ -2,7 +2,10 @@
 """Deep instrumentation benchmark with multiple orchestrators."""
 import sys, os, time, argparse, threading
 
-sys.path.insert(0, '/home/nague/bachelor-project')
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT, OUTPUT_ROOT
 from minimal_dataset import ParquetDataset, DataLoader
 
 parser = argparse.ArgumentParser()
@@ -10,13 +13,13 @@ parser.add_argument("--num-workers", type=int, required=True)
 parser.add_argument("--num-orchestrators", type=int, default=1)
 args = parser.parse_args()
 
-dataset = ParquetDataset("/fscratch/nague/storage_benchmarks/images.parquet", max_samples=10000)
+dataset = ParquetDataset(f"{DATA_ROOT}/storage_benchmarks/images.parquet", max_samples=10000)
 loader = DataLoader(
     dataset,
     batch_size=256,
     num_workers=args.num_workers,
     num_orchestrators=args.num_orchestrators,
-    metrics_dir="/netscratch/nague/deep_metrics",
+    metrics_dir=f"{OUTPUT_ROOT}/deep_metrics",
     drop_last=True,
 )
 

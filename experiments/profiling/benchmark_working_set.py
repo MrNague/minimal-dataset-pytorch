@@ -9,12 +9,15 @@ import torch
 import torch.nn.functional as F
 import torchvision.io as tvio
 
-sys.path.insert(0, "/home/nague/bachelor-project")
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT
 
 from minimal_dataset import ParquetDataset
 
 
-PARQUET = "/fscratch/nague/storage_benchmarks/images.parquet"
+PARQUET = f"{DATA_ROOT}/storage_benchmarks/images.parquet"
 
 MAX_SAMPLES = 9984
 OPERATIONS = 20000

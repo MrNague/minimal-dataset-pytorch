@@ -11,9 +11,9 @@
 
 set -euo pipefail
 
-source ~/venv/torch_env/bin/activate
-
-cd ~/bachelor-project
+# Submit from the repository root.
+cd "${SLURM_SUBMIT_DIR:-$PWD}" || exit 1
+source scripts/cluster_env.sh || exit 1
 
 
 echo "=============================================="

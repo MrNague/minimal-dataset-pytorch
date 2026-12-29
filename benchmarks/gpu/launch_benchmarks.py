@@ -6,6 +6,11 @@ Generate and submit SLURM jobs for all GPU benchmarks.
 
 import subprocess
 import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import OUTPUT_ROOT, REPO_ROOT
 
 
 
@@ -17,7 +22,7 @@ MODELS = [
 
 OPTIMIZERS = ["adam", "sgd"]
 NUM_BATCHES = 200
-OUTPUT_DIR = "/netscratch/nague/gpu_benchmarks"
+OUTPUT_DIR = f"{OUTPUT_ROOT}/gpu_benchmarks"
 
 
 GPU_CONFIGS = {
@@ -55,8 +60,9 @@ for partition, batch_sizes in GPU_CONFIGS.items():
 #SBATCH --output={OUTPUT_DIR}/slurm_%J.out
 #SBATCH --error={OUTPUT_DIR}/slurm_%j.err
 
-source ~/venv/torch_env/bin/activate
-python3 ~/bachelor-project/benchmark_gpu.py --model {model} --batch-size {bs} --optimizer {opt} --num-batches {NUM_BATCHES}
+cd "{REPO_ROOT}" || exit 1
+source scripts/cluster_env.sh || exit 1
+python3 benchmarks/gpu/benchmark_gpu.py --model {model} --batch-size {bs} --optimizer {opt} --num-batches {NUM_BATCHES}
 """
 
 

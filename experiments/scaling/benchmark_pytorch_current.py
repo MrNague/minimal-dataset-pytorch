@@ -5,12 +5,15 @@ import time
 import statistics
 import torch
 
-sys.path.insert(0, "/home/nague/bachelor-project")
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT
 
 from minimal_dataset import ParquetDataset
 from torch.utils.data import DataLoader
 
-PARQUET = "/fscratch/nague/storage_benchmarks/images.parquet"
+PARQUET = f"{DATA_ROOT}/storage_benchmarks/images.parquet"
 NUM_SAMPLES = 9984
 BATCH_SIZE = 256
 WORKERS = [1, 2, 4, 8, 16, 32]

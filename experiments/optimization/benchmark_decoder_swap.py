@@ -12,12 +12,15 @@ import torchvision.io as tvio
 import torchvision.transforms as T
 from PIL import Image
 
-sys.path.insert(0, "/home/nague/bachelor-project")
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT
 
 from minimal_dataset import ParquetDataset
 
 
-PARQUET = "/fscratch/nague/storage_benchmarks/images.parquet"
+PARQUET = f"{DATA_ROOT}/storage_benchmarks/images.parquet"
 SAMPLES = 9984
 WORKERS = [1, 2, 4, 8, 16, 32]
 

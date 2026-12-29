@@ -6,8 +6,13 @@ import lmdb
 import pickle
 from PIL import Image
 from torch.utils.data import Dataset
+import sys
+from pathlib import Path
 
-LMDB_PATH = "/fscratch/nague/storage_benchmarks/lmdb"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from project_paths import DATA_ROOT
+
+LMDB_PATH = f"{DATA_ROOT}/storage_benchmarks/lmdb"
 
 class LMDBDataset(Dataset):
     """Reads images from LMDB."""

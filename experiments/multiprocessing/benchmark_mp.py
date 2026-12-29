@@ -3,7 +3,10 @@
 import sys, os, time, argparse
 
 def main():
-    sys.path.insert(0, '/home/nague/bachelor-project')
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from project_paths import DATA_ROOT
     from minimal_dataset import ParquetDataset
     from dataloader_mp import DataLoaderMP
 
@@ -14,7 +17,7 @@ def main():
 
     def parquet_factory():
         return ParquetDataset(
-            "/fscratch/nague/storage_benchmarks/images.parquet"
+            f"{DATA_ROOT}/storage_benchmarks/images.parquet"
         )
 
     dataset = parquet_factory()

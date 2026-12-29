@@ -10,12 +10,17 @@ import torchvision.transforms as transforms
 import torchvision.models as models
 import os
 import time
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from project_paths import IMAGENET_DIR
 
 # ============================================================
 # CONFIGURATION 
 # ============================================================
 
-DATA_DIR = "/ds-sds/images/imagenet"
+DATA_DIR = IMAGENET_DIR
 BATCH_SIZE = 256
 NUM_EPOCHS = 3  # Just 3 epochs for analysis
 LEARNING_RATE = 0.1

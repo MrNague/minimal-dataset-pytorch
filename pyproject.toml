@@ -41,8 +41,8 @@ classifiers = [
 test = ["pytest", "pytest-timeout"]
 
 [project.urls]
-Repository = "https://github.com/MrNague/BA-Project---Minimal-Dependency-Dataset-Library-for-PyTorch"
-Issues = "https://github.com/MrNague/BA-Project---Minimal-Dependency-Dataset-Library-for-PyTorch/issues"
+Repository = "https://github.com/MrNague/minimal-dataset-pytorch"
+Issues = "https://github.com/MrNague/minimal-dataset-pytorch/issues"
 
 [tool.setuptools.packages.find]
 include = ["minimal_dataset*"]
