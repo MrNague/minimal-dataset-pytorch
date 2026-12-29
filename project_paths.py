@@ -1,7 +1,7 @@
 """Locations used by the benchmark, experiment and training scripts.
 
-Override them with environment variables; see "Running the scripts" in the
-README. This file is not part of the published package.
+Override them with environment variables; see docs/running-scripts.md.
+This file is not part of the published package.
 """
 
 import os
