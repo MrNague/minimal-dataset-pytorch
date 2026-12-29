@@ -17,7 +17,6 @@ Main figures include:
 - `04_Storage Format Evaluation.png`
 - `05_GPU Compute Delay.png`
 - `06_DataLoaderBenchmark.png`
-- `minimal-dataset-design.png`
 
 ## Final Performance Comparison
 
@@ -42,8 +41,6 @@ Benchmark figures produced during the DataLoader experiments are stored in:
 - `plot_pytorch_vs_ours_current.png`
 - `plot_speedup.png`
 - `plot_speedup_comparison.png`
-- `plot_speedup_linear.png`
-- `plot_throughput_linear.png`
 
 ## Pipeline Profiling
 
@@ -54,10 +51,3 @@ Per-stage profiling figures are stored in:
 - `plot_stages.png`
 - `plot_stages_combined.png`
 
-## Storage Experiments
-
-MessagePack/storage-format comparison figures are stored in:
-
-`docs/images/msgpack/`
-
-- `plot_format_comparison.png`
