@@ -72,3 +72,5 @@ See the [full results and method](https://github.com/MrNague/minimal-dataset-pyt
 ---
 
 Pascal Nague · Bachelor Project, DFKI Kaiserslautern · B.Sc. Computer Science, RPTU Kaiserslautern-Landau · Summer Semester 2026
+
+Code license: [MIT](https://github.com/MrNague/minimal-dataset-pytorch/blob/main/LICENSE)
